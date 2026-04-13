@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>椭圆算珠计数器｜典雅木质｜个十百位出题游戏</title>
+    <style>
+        * {
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #2c5e66 0%, #1c414a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Roboto', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
+            margin: 0;
+            padding: 24px;
+        }
+
+        /* 主容器 - 优雅圆润 */
+        .game-container {
+            max-width: 860px;
+            width: 100%;
+            background: #fffaf0;
+            background-image: radial-gradient(circle at 15% 25%, rgba(255, 245, 210, 0.5) 1.5%, transparent 2.5%);
+            background-size: 32px 32px;
+            border-radius: 84px;
+            box-shadow: 0 30px 45px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 245, 0.8);
+            padding: 28px 22px 38px;
+            transition: all 0.2s;
+        }
+
+        /* 计数器盘 - 温润木色底纹 */
+        .counter-panel {
+            background: #e5cdab;
+            background: linear-gradient(135deg, #e0bf8a, #c9a16b);
+            border-radius: 72px;
+            padding: 28px 16px 32px;
+            margin-bottom: 30px;
+            box-shadow: inset 0 0 0 3px #fff8e7, inset 0 0 0 8px #b47d48, 0 12px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        /* 三数位紧密排列，无滚动条时居中 */
+        .digits-row {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: nowrap;
+            padding: 8px 6px;
+        }
+
+        /* 数位卡片 - 柔和质感，无抖动 */
+        .digit-card {
+            background: #2c241e;
+            border-radius: 44px;
+            padding: 16px 10px 20px;
+            min-width: 118px;
+            width: 132px;
+            text-align: center;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 10px 18px rgba(0, 0, 0, 0.25);
+            transition: box-shadow 0.2s, transform 0.1s ease;
+        }
+        /* 悬浮效果优雅，无抖动 */
+        .digit-card:hover {
+            transform: translateY(-2px);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 14px 22px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 点击区域无缩放抖动 */
+        .rod-beads-area {
+            display: flex;
+            justify-content: center;
+            margin: 8px 0 6px;
+            cursor: pointer;
+            transition: none;
+        }
+
+        /* 棍子容器 - 完美适配9颗椭圆珠 (珠高26px，间隙4px，总高约 9*26+8*4 = 266px，取270px) */
+        .counter-rod {
+            position: relative;
+            width: 58px;
+            height: 270px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 木质棍子 */
+        .rod {
+            width: 14px;
+            height: 100%;
+            background: linear-gradient(90deg, #c48a5c, #9b623a, #c48a5c);
+            border-radius: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,235,180,0.7);
+            z-index: 1;
+        }
+
+        /* 珠子堆叠容器 (底部向上) */
+        .beads-stack {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 48px;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 4px;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* 椭圆形算珠 (更扁，优雅) */
+        .bead {
+            width: 38px;
+            height: 26px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at 35% 35%, #ff9f6e, #d64c28);
+            box-shadow: 0 3px 5px rgba(0,0,0,0.3), inset 0 1px 2px rgba(255,255,200,0.8);
+            transition: all 0.05s linear;
+            pointer-events: none;
+        }
+
+        /* 空珠状态 */
+        .bead.empty {
+            background: radial-gradient(ellipse at 35% 35%, #aa8a6a, #7c5e3e);
+            opacity: 0.4;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        /* 数位名称 - 精致底标 */
+        .digit-name {
+            font-size: 1.35rem;
+            font-weight: bold;
+            color: #fff3cf;
+            text-shadow: 0 1px 2px #1f130b;
+            background: #5e4432;
+            display: inline-block;
+            width: 84%;
+            border-radius: 60px;
+            padding: 6px 0;
+            margin-top: 14px;
+            letter-spacing: 3px;
+            box-shadow: inset 0 0 3px rgba(0,0,0,0.2), 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* 加减按钮 - 金属质感 */
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 14px;
+        }
+
+        .btn-op {
+            background: #5e4332;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            width: 46px;
+            height: 46px;
+            border-radius: 60px;
+            color: #ffefcf;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #2f1f14;
+            transition: 0.05s linear;
+            font-family: monospace;
+        }
+        .btn-op:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #2f1f14;
+        }
+
+        /* 题目区 - 清新毛玻璃 */
+        .quiz-area {
+            background: #f7efdf;
+            border-radius: 72px;
+            padding: 20px 18px;
+            margin: 18px 0 22px;
+            text-align: center;
+            box-shadow: inset 0 1px 5px #fffcf0, 0 8px 18px rgba(0, 0, 0, 0.12);
+        }
+
+        .question-box {
+            font-size: 1.6rem;
+            font-weight: bold;
+            background: #2f443b;
+            display: inline-block;
+            padding: 12px 30px;
+            border-radius: 80px;
+            color: #fff3cb;
+            letter-spacing: 1px;
+            font-family: monospace;
+            word-break: break-word;
+            max-width: 96%;
+            box-shadow: inset 0 1px 4px #6b8a7a, 0 5px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .submit-btn {
+            background: #ffa263;
+            border: none;
+            font-size: 1.55rem;
+            font-weight: bold;
+            padding: 12px 36px;
+            border-radius: 80px;
+            color: #2e1f14;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #b4551c;
+            transition: 0.05s linear;
+            margin-top: 18px;
+            letter-spacing: 4px;
+        }
+        .submit-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px 0 #b4551c;
+        }
+
+        .feedback {
+            margin-top: 18px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: #2b423c;
+            display: inline-block;
+            padding: 8px 28px;
+            border-radius: 50px;
+            color: #f7eac5;
+            min-width: 250px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.2), 0 3px 6px rgba(0,0,0,0.1);
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #ecdbba;
+            margin-top: 20px;
+            text-shadow: 0 1px 2px #3e2c1e;
+            opacity: 0.85;
+        }
+
+        /* 响应式：小屏略缩 */
+        @media (max-width: 580px) {
+            .digits-row {
+                gap: 6px;
+            }
+            .digit-card {
+                min-width: 110px;
+                width: 120px;
+                padding: 12px 6px 16px;
+            }
+            .counter-rod {
+                height: 240px;
+                width: 52px;
+            }
+            .bead {
+                width: 34px;
+                height: 24px;
+            }
+            .beads-stack {
+                width: 42px;
+                gap: 3px;
+            }
+            .btn-op {
+                width: 42px;
+                height: 42px;
+                font-size: 1.3rem;
+            }
+            .digit-name {
+                font-size: 1.2rem;
+            }
+            .question-box {
+                font-size: 1.35rem;
+                padding: 8px 20px;
+            }
+        }
+        @media (max-width: 460px) {
+            .counter-rod {
+                height: 220px;
+            }
+            .bead {
+                width: 30px;
+                height: 22px;
+            }
+            .beads-stack {
+                gap: 2px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="counter-panel">
+        <div class="digits-row" id="digitsContainer">
+            <!-- 动态生成百位、十位、个位 -->
+        </div>
+    </div>
+
+    <div class="quiz-area">
+        <div class="question-box" id="questionDisplay">🧮 加载题目中 🧮</div>
+        <div>
+            <button class="submit-btn" id="submitAnswerBtn">✔️ 提交答案</button>
+        </div>
+        <div id="feedbackMsg" class="feedback">✨ 点击棍子或椭圆珠增加算珠 ✨</div>
+    </div>
+    <footer>🔢 每根棍子最多9颗椭圆珠 | 点击珠区或+/-调节 | 答对自动出新题</footer>
+</div>
+
+<script>
+    // ---------- 数位定义 ----------
+    const DIGIT_CONFIG = [
+        { name: "个位", weight: 1, idx: 0 },
+        { name: "十位", weight: 10, idx: 1 },
+        { name: "百位", weight: 100, idx: 2 }
+    ];
+    const TOTAL_DIGITS = 3;
+
+    // 每个数位的珠子数量 (0-9)
+    let beads = [0, 0, 0];
+
+    // 当前题目
+    let currentQuestion = {
+        targetValue: 0,
+        questionText: ""
+    };
+
+    // 获取当前计数器数值
+    function getCurrentValue() {
+        let total = 0;
+        for (let i = 0; i < TOTAL_DIGITS; i++) {
+            total += beads[i] * DIGIT_CONFIG[i].weight;
+        }
+        return total;
+    }
+
+    // 生成随机题目 (0~999，最高位描述)
+    function generateRandomQuestion() {
+        let randomValue = Math.floor(Math.random() * 1000);
+        let maxDigitName = "";
+        if (randomValue >= 100) {
+            maxDigitName = "百位";
+        } else if (randomValue >= 10) {
+            maxDigitName = "十位";
+        } else {
+            maxDigitName = "个位";
+        }
+        if (randomValue === 0) maxDigitName = "个位";
+        
+        const formattedNum = randomValue.toString();
+        const questionText = `🧮 请拨出：${formattedNum}  (最高${maxDigitName})`;
+        
+        return {
+            targetValue: randomValue,
+            questionText: questionText
+        };
+    }
+
+    // 生成9颗椭圆形珠子的堆叠HTML (从底部向上，实心/空心)
+    function renderBeadsStack(count) {
+        let beadsHtml = '';
+        for (let i = 0; i < 9; i++) {
+            const isFilled = i < count;
+            beadsHtml += `<div class="bead ${isFilled ? '' : 'empty'}"></div>`;
+        }
+        return beadsHtml;
+    }
+
+    // 渲染三个数位 (无抖动交互)
+    function renderCounter() {
+        const container = document.getElementById('digitsContainer');
+        if (!container) return;
+        
+        // 顺序: 百位、十位、个位 (从左到右)
+        const order = [2, 1, 0];
+        let html = '';
+        for (let orderIdx of order) {
+            const unit = DIGIT_CONFIG[orderIdx];
+            const beadCount = beads[orderIdx];
+            const beadsStackHtml = renderBeadsStack(beadCount);
+            
+            html += `
+                <div class="digit-card" data-digit-idx="${orderIdx}">
+                    <div class="rod-beads-area" data-click-digit="${orderIdx}">
+                        <div class="counter-rod">
+                            <div class="rod"></div>
+                            <div class="beads-stack">
+                                ${beadsStackHtml}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="digit-name">${unit.name}</div>
+                    <div class="button-group">
+                        <button class="btn-op" data-op="inc" data-digit="${orderIdx}">+</button>
+                        <button class="btn-op" data-op="dec" data-digit="${orderIdx}">-</button>
+                    </div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+        
+        // 绑定棍子区域点击事件 (增加珠子)
+        document.querySelectorAll('.rod-beads-area').forEach(el => {
+            el.removeEventListener('click', rodClickHandler);
+            el.addEventListener('click', rodClickHandler);
+        });
+        // 绑定加减按钮事件
+        document.querySelectorAll('.btn-op').forEach(btn => {
+            btn.removeEventListener('click', digitBtnHandler);
+            btn.addEventListener('click', digitBtnHandler);
+        });
+    }
+    
+    // 点击棍子/珠子区域: 循环增加 (0->1->...->9->0) - 无任何抖动反馈
+    function rodClickHandler(e) {
+        e.stopPropagation();
+        const targetDiv = e.currentTarget;
+        const digitAttr = targetDiv.getAttribute('data-click-digit');
+        if (digitAttr === null) return;
+        const idx = parseInt(digitAttr, 10);
+        if (isNaN(idx) || idx < 0 || idx >= TOTAL_DIGITS) return;
+        beads[idx] = (beads[idx] + 1) % 10;
+        renderCounter();
+    }
+    
+    // 加减按钮逻辑
+    function digitBtnHandler(e) {
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        const op = btn.getAttribute('data-op');
+        const digitIdxAttr = btn.getAttribute('data-digit');
+        if (digitIdxAttr === null) return;
+        const idx = parseInt(digitIdxAttr, 10);
+        if (isNaN(idx) || idx < 0 || idx >= TOTAL_DIGITS) return;
+        
+        if (op === 'inc') {
+            beads[idx] = (beads[idx] + 1) % 10;
+        } else if (op === 'dec') {
+            beads[idx] = (beads[idx] - 1 + 10) % 10;
+        }
+        renderCounter();
+    }
+    
+    // 刷新题目 (重置计数器 + 生成新题目)
+    function refreshQuestion() {
+        const newQ = generateRandomQuestion();
+        currentQuestion = newQ;
+        beads = [0, 0, 0];
+        renderCounter();
+        const qDiv = document.getElementById('questionDisplay');
+        if (qDiv) qDiv.innerText = currentQuestion.questionText;
+        const fbDiv = document.getElementById('feedbackMsg');
+        if (fbDiv) {
+            fbDiv.innerHTML = '✨ 新题目！请拨动椭圆形算珠 ✨';
+            fbDiv.style.color = "#f5e2b0";
+        }
+    }
+    
+    // 验证答案
+    function verifyAnswer() {
+        const currentVal = getCurrentValue();
+        const targetVal = currentQuestion.targetValue;
+        const feedbackDiv = document.getElementById('feedbackMsg');
+        
+        if (currentVal === targetVal) {
+            feedbackDiv.innerHTML = `🎉 答案正确！ 恭喜！ 🎉  刷新题目中...`;
+            feedbackDiv.style.color = "#c8ffb0";
+            setTimeout(() => {
+                refreshQuestion();
+            }, 1000);
+        } else {
+            feedbackDiv.innerHTML = `❌ 答案错误！ 当前值: ${currentVal} ，正确值: ${targetVal} ❌`;
+            feedbackDiv.style.color = "#ffc9a5";
+        }
+    }
+    
+    // 初始化游戏
+    function initGame() {
+        const firstQ = generateRandomQuestion();
+        currentQuestion = firstQ;
+        beads = [0, 0, 0];
+        renderCounter();
+        
+        const qDiv = document.getElementById('questionDisplay');
+        if (qDiv) qDiv.innerText = currentQuestion.questionText;
+        const fbDiv = document.getElementById('feedbackMsg');
+        if (fbDiv) fbDiv.innerHTML = '🧮 点击棍子或椭圆形珠子区域增加算珠';
+        
+        const submitBtn = document.getElementById('submitAnswerBtn');
+        if (submitBtn) {
+            submitBtn.removeEventListener('click', verifyAnswer);
+            submitBtn.addEventListener('click', verifyAnswer);
+        }
+    }
+    
+    initGame();
+</script>
+</body>
+</html>
